@@ -1,0 +1,13 @@
+HTTP/1.1 201 
+Location: http://localhost:8080/api/citas/3
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/hal+json
+Transfer-Encoding: chunked
+Date: Sun, 13 Dec 2026 23:01:48 GMT
+
+{"id":3,"fechaHora":"2026-12-29T09:00:00","estado":"Agendada","motivo":"Prueba script","mascota":{"id":1,"nombre":"Ciro","especie":"Perro","raza":"Yorkshire","fechaNacimiento":"2020-05-10","sexo":"Macho","propietario":{"id":3,"email":"cliente@petsalud.cl","nombre":"Camila","apellido":"Rojas","telefono":"+56911112222","direccion":"Av. Los Aromos 123, Lago Verde","rol":"CLIENTE"}},"veterinario":{"id":2,"email":"vet@petsalud.cl","nombre":"Valentina","apellido":"Pino","telefono":"+56911112222","direccion":"Av. Los Aromos 123, Lago Verde","rol":"VETERINARIO"},"_links":{"self":{"href":"http://localhost:8080/api/citas/3"},"citas":{"href":"http://localhost:8080/api/citas"},"mascota":{"href":"http://localhost:8080/api/mascotas/1"},"citas-de-la-mascota":{"href":"http://localhost:8080/api/citas/mascota/1"},"expediente":{"href":"http://localhost:8080/api/expedientes/mascota/1"},"veterinario":{"href":"http://localhost:8080/api/usuarios/2"},"agenda-del-veterinario":{"href":"http://localhost:8080/api/citas/veterinario/2"},"completar":{"href":"http://localhost:8080/api/citas/3/estado?estado=Completada"},"cancelar":{"href":"http://localhost:8080/api/citas/3"}}}

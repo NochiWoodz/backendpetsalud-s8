@@ -1,0 +1,973 @@
+{
+  "info": {
+    "name": "PetSalud S8 - OpenAPI + HATEOAS",
+    "description": "Coleccion de pruebas de la API PetSalud (Semana 8). Requiere la app corriendo con el perfil dev (H2 con datos de demostracion). Autenticacion HTTP Basic a nivel de coleccion (ADMIN); algunas peticiones usan VETERINARIO o CLIENTE para validar la autorizacion.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "basic",
+    "basic": [
+      {
+        "key": "username",
+        "value": "{{adminUser}}"
+      },
+      {
+        "key": "password",
+        "value": "{{adminPass}}"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "adminUser",
+      "value": "admin@petsalud.cl"
+    },
+    {
+      "key": "adminPass",
+      "value": "Admin123!"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Contrato OpenAPI",
+      "item": [
+        {
+          "name": "GET /v3/api-docs (publico)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v3/api-docs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3",
+                "api-docs"
+              ]
+            },
+            "description": "Contrato publico; tambien se importa en Postman con Import > Link",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Es OpenAPI 3\", function () { pm.expect(pm.response.json().openapi).to.match(/^3\\./); });",
+                  "pm.test(\"Documenta /api/citas\", function () { pm.expect(pm.response.json().paths[\"/api/citas\"]).to.exist; });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 Seguridad",
+      "item": [
+        {
+          "name": "GET /api/citas sin credenciales -> 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/expedientes como CLIENTE -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/expedientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expedientes"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "cliente@petsalud.cl"
+                },
+                {
+                  "key": "password",
+                  "value": "Cliente123!"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/expedientes como VETERINARIO -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/expedientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expedientes"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "vet@petsalud.cl"
+                },
+                {
+                  "key": "password",
+                  "value": "Vet123!"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Enlace HATEOAS self\", function () { var j = pm.response.json(); pm.expect(j._links[\"self\"].href).to.include(\"/api/expedientes\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 Citas (HATEOAS)",
+      "item": [
+        {
+          "name": "GET /api/citas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Enlace HATEOAS self\", function () { var j = pm.response.json(); pm.expect(j._links[\"self\"].href).to.include(\"/api/citas\"); });",
+                  "pm.test(\"Coleccion embebida\", function () { pm.expect(pm.response.json()._embedded).to.exist; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/citas/1 (Agendada)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas",
+                "1"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Enlace HATEOAS self\", function () { var j = pm.response.json(); pm.expect(j._links[\"self\"].href).to.include(\"/api/citas/1\"); });",
+                  "pm.test(\"Enlace HATEOAS mascota\", function () { var j = pm.response.json(); pm.expect(j._links[\"mascota\"].href).to.include(\"/api/mascotas/\"); });",
+                  "pm.test(\"Enlace HATEOAS veterinario\", function () { var j = pm.response.json(); pm.expect(j._links[\"veterinario\"].href).to.include(\"/api/usuarios/\"); });",
+                  "pm.test(\"Enlace HATEOAS expediente\", function () { var j = pm.response.json(); pm.expect(j._links[\"expediente\"].href).to.include(\"/api/expedientes/mascota/\"); });",
+                  "pm.test(\"Enlace HATEOAS cancelar\", function () { var j = pm.response.json(); pm.expect(j._links[\"cancelar\"].href).to.include(\"/api/citas/1\"); });",
+                  "pm.test(\"Enlace HATEOAS completar\", function () { var j = pm.response.json(); pm.expect(j._links[\"completar\"].href).to.include(\"/estado\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/citas/2 (Completada: sin acciones)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas/2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas",
+                "2"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Enlace HATEOAS self\", function () { var j = pm.response.json(); pm.expect(j._links[\"self\"].href).to.include(\"/api/citas/2\"); });",
+                  "pm.test(\"Sin enlace cancelar\", function () { pm.expect(pm.response.json()._links[\"cancelar\"]).to.be.undefined; });",
+                  "pm.test(\"Sin enlace completar\", function () { pm.expect(pm.response.json()._links[\"completar\"]).to.be.undefined; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/citas (agendar)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas?mascotaId=1&veterinarioId=2&fechaHora=2026-12-28T11:00:00&motivo=Control post vacuna",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas"
+              ],
+              "query": [
+                {
+                  "key": "mascotaId",
+                  "value": "1"
+                },
+                {
+                  "key": "veterinarioId",
+                  "value": "2"
+                },
+                {
+                  "key": "fechaHora",
+                  "value": "2026-12-28T11:00:00"
+                },
+                {
+                  "key": "motivo",
+                  "value": "Control post vacuna"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Header Location\", function () { pm.expect(pm.response.headers.get(\"Location\")).to.include(\"/api/citas/\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT /api/citas/1/estado (estado invalido -> 400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas/1/estado?estado=Inventado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas",
+                "1",
+                "estado"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "Inventado"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"ProblemDetail\", function () { pm.expect(pm.response.json().detail).to.include(\"invalido\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/citas/999 -> 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas/999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas",
+                "999"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 Mascotas",
+      "item": [
+        {
+          "name": "GET /api/mascotas/1",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/mascotas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "mascotas",
+                "1"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Enlace HATEOAS propietario\", function () { var j = pm.response.json(); pm.expect(j._links[\"propietario\"].href).to.include(\"/api/usuarios/\"); });",
+                  "pm.test(\"Enlace HATEOAS citas\", function () { var j = pm.response.json(); pm.expect(j._links[\"citas\"].href).to.include(\"/api/citas/mascota/\"); });",
+                  "pm.test(\"Enlace HATEOAS expediente\", function () { var j = pm.response.json(); pm.expect(j._links[\"expediente\"].href).to.include(\"/api/expedientes/mascota/\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/mascotas/propietario/3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/mascotas/propietario/3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "mascotas",
+                "propietario",
+                "3"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Luna\",\n  \"especie\": \"Gato\",\n  \"raza\": \"Siames\",\n  \"fechaNacimiento\": \"2022-03-15\",\n  \"sexo\": \"Hembra\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 Expedientes",
+      "item": [
+        {
+          "name": "GET /api/expedientes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/expedientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expedientes"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Enlace HATEOAS self\", function () { var j = pm.response.json(); pm.expect(j._links[\"self\"].href).to.include(\"/api/expedientes\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/expedientes/1",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/expedientes/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expedientes",
+                "1"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Enlace HATEOAS mascota\", function () { var j = pm.response.json(); pm.expect(j._links[\"mascota\"].href).to.include(\"/api/mascotas/\"); });",
+                  "pm.test(\"Enlace HATEOAS veterinario\", function () { var j = pm.response.json(); pm.expect(j._links[\"veterinario\"].href).to.include(\"/api/usuarios/\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/expedientes?mascotaId=1&veterinarioId=2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/expedientes?mascotaId=1&veterinarioId=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expedientes"
+              ],
+              "query": [
+                {
+                  "key": "mascotaId",
+                  "value": "1"
+                },
+                {
+                  "key": "veterinarioId",
+                  "value": "2"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Control de rutina\",\n  \"diagnostico\": \"Paciente sano\",\n  \"tratamiento\": \"Vacuna anual\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 Productos y Ventas",
+      "item": [
+        {
+          "name": "GET /api/productos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/productos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "productos"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Enlace HATEOAS self\", function () { var j = pm.response.json(); pm.expect(j._links[\"self\"].href).to.include(\"/api/productos\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/productos/1",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/productos/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                "1"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Enlace HATEOAS productos\", function () { var j = pm.response.json(); pm.expect(j._links[\"productos\"].href).to.include(\"/api/productos\"); });",
+                  "pm.test(\"Enlace HATEOAS misma-categoria\", function () { var j = pm.response.json(); pm.expect(j._links[\"misma-categoria\"].href).to.include(\"categoria=\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/ventas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ventas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ventas"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Enlace HATEOAS self\", function () { var j = pm.response.json(); pm.expect(j._links[\"self\"].href).to.include(\"/api/ventas\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/ventas/1",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ventas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "1"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Enlace HATEOAS usuario\", function () { var j = pm.response.json(); pm.expect(j._links[\"usuario\"].href).to.include(\"/api/usuarios/\"); });",
+                  "pm.test(\"Enlace HATEOAS producto\", function () { var j = pm.response.json(); pm.expect(j._links[\"producto\"].href).to.include(\"/api/productos/\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/ventas?usuarioId=3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ventas?usuarioId=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ventas"
+              ],
+              "query": [
+                {
+                  "key": "usuarioId",
+                  "value": "3"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  1\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 Recompensas y Notificaciones",
+      "item": [
+        {
+          "name": "GET /api/recompensas/usuario/3",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recompensas/usuario/3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recompensas",
+                "usuario",
+                "3"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/notificaciones/usuario/3",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notificaciones/usuario/3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notificaciones",
+                "usuario",
+                "3"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

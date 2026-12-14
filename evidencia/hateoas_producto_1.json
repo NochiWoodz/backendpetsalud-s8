@@ -1,0 +1,1 @@
+{"id":1,"nombre":"Alimento premium perro 15 kg","descripcion":"Alimento seco para perros adultos","precio":45990.00,"stock":25,"categoria":"Alimentos","_links":{"self":{"href":"http://localhost:8080/api/productos/1"},"productos":{"href":"http://localhost:8080/api/productos"},"misma-categoria":{"href":"http://localhost:8080/api/productos/categoria?categoria=Alimentos"}}}

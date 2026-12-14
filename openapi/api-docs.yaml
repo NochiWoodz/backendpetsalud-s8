@@ -1,0 +1,1890 @@
+openapi: 3.0.1
+info:
+  title: API PetSalud - Clinica Veterinaria
+  description: "Backend de la Clinica Veterinaria PETSALUD: citas, mascotas, expedientes\
+    \ medicos, productos, ventas, recompensas y notificaciones. Las respuestas incluyen\
+    \ enlaces HATEOAS (_links) para navegar entre recursos relacionados. Autenticacion\
+    \ HTTP Basic (email y contrasena) y autorizacion por rol: CLIENTE, VETERINARIO\
+    \ y ADMIN."
+  contact:
+    name: Equipo PetSalud - Desarrollo Backend II (PBY2202)
+  version: 1.0.0
+servers:
+- url: http://localhost:8080
+  description: Servidor local de desarrollo
+security:
+- basicAuth: []
+tags:
+- name: Notificaciones
+  description: Notificaciones personalizadas para clientes y veterinarios.
+- name: Citas
+  description: "Agendamiento y seguimiento de citas veterinarias. Cada cita enlaza\
+    \ a su mascota, su veterinario y su expediente."
+- name: Expedientes medicos
+  description: "Diagnosticos, tratamientos y observaciones de cada mascota. Acceso\
+    \ restringido a los roles VETERINARIO y ADMIN."
+- name: Usuarios
+  description: "Registro y administracion de usuarios (CLIENTE, VETERINARIO, ADMIN).\
+    \ La contrasena nunca se devuelve."
+- name: Recompensas
+  description: Puntos de lealtad acumulados por los usuarios.
+- name: Productos
+  description: "Catalogo de productos para el cuidado animal. Lectura para usuarios\
+    \ autenticados; crear, modificar y eliminar solo ADMIN."
+- name: Ventas
+  description: Registro de ventas de productos. Cada venta enlaza a su usuario y a
+    los productos vendidos.
+- name: Mascotas
+  description: "Registro y consulta de las mascotas de la clinica. Cada mascota enlaza\
+    \ a su propietario, sus citas y su expediente."
+paths:
+  /api/usuarios/{id}:
+    get:
+      tags:
+      - Usuarios
+      summary: Obtener un usuario por id
+      operationId: obtenerUsuarioPorId
+      parameters:
+      - name: id
+        in: path
+        description: Identificador del usuario
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "404":
+          description: No existe un usuario con ese id
+        "200":
+          description: "Usuario encontrado, con enlaces a sus recursos segun su rol"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelUsuario"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+    put:
+      tags:
+      - Usuarios
+      summary: Actualizar un usuario
+      operationId: actualizarUsuario
+      parameters:
+      - name: id
+        in: path
+        description: Identificador del usuario
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Usuario"
+        required: true
+      responses:
+        "400":
+          description: Usuario inexistente o datos invalidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelUsuario"
+        "200":
+          description: Usuario actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelUsuario"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+    delete:
+      tags:
+      - Usuarios
+      summary: Eliminar un usuario
+      description: Solo ADMIN.
+      operationId: eliminarUsuario
+      parameters:
+      - name: id
+        in: path
+        description: Identificador del usuario
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "204":
+          description: Usuario eliminado
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/productos/{id}:
+    get:
+      tags:
+      - Productos
+      summary: Obtener un producto por id
+      operationId: obtenerProductoPorId
+      parameters:
+      - name: id
+        in: path
+        description: Identificador del producto
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "404":
+          description: No existe un producto con ese id
+        "200":
+          description: "Producto encontrado, con enlaces a su categoria y al catalogo"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelProducto"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+    put:
+      tags:
+      - Productos
+      summary: Actualizar un producto
+      description: Solo ADMIN.
+      operationId: actualizarProducto
+      parameters:
+      - name: id
+        in: path
+        description: Identificador del producto
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Producto"
+        required: true
+      responses:
+        "400":
+          description: Producto inexistente o datos invalidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelProducto"
+        "200":
+          description: Producto actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelProducto"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+    delete:
+      tags:
+      - Productos
+      summary: Eliminar un producto
+      description: Solo ADMIN.
+      operationId: eliminarProducto
+      parameters:
+      - name: id
+        in: path
+        description: Identificador del producto
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "204":
+          description: Producto eliminado
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/notificaciones/{id}/leida:
+    put:
+      tags:
+      - Notificaciones
+      summary: Marcar una notificacion como leida
+      operationId: marcarComoLeida
+      parameters:
+      - name: id
+        in: path
+        description: Identificador de la notificacion
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "204":
+          description: Notificacion marcada como leida
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/mascotas/{id}:
+    get:
+      tags:
+      - Mascotas
+      summary: Obtener una mascota por id
+      operationId: obtenerMascotaPorId
+      parameters:
+      - name: id
+        in: path
+        description: Identificador de la mascota
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "404":
+          description: No existe una mascota con ese id
+        "200":
+          description: "Mascota encontrada, con enlaces HATEOAS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelMascota"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+    put:
+      tags:
+      - Mascotas
+      summary: Actualizar los datos de una mascota
+      operationId: actualizarMascota
+      parameters:
+      - name: id
+        in: path
+        description: Identificador de la mascota
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Mascota"
+        required: true
+      responses:
+        "200":
+          description: Mascota actualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelMascota"
+        "400":
+          description: Mascota inexistente o datos invalidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelMascota"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+    delete:
+      tags:
+      - Mascotas
+      summary: Eliminar una mascota
+      operationId: eliminarMascota
+      parameters:
+      - name: id
+        in: path
+        description: Identificador de la mascota
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "204":
+          description: Mascota eliminada
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/citas/{id}/estado:
+    put:
+      tags:
+      - Citas
+      summary: Actualizar el estado de una cita
+      description: "Estados validos: Agendada, Cancelada y Completada."
+      operationId: actualizarEstadoCita
+      parameters:
+      - name: id
+        in: path
+        description: Identificador de la cita
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      - name: estado
+        in: query
+        description: Nuevo estado
+        required: true
+        schema:
+          type: string
+        example: Completada
+      responses:
+        "200":
+          description: Cita actualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelCita"
+        "400":
+          description: Estado invalido o cita inexistente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelCita"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/ventas:
+    get:
+      tags:
+      - Ventas
+      summary: Listar todas las ventas
+      operationId: listarTodasLasVentas
+      responses:
+        "200":
+          description: Coleccion de ventas con enlaces HATEOAS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectionModelEntityModelVenta"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+    post:
+      tags:
+      - Ventas
+      summary: Registrar una venta
+      description: "Solo usuarios con rol ADMIN o CLIENTE pueden vender. El cuerpo\
+        \ es la lista de ids de productos; todos deben existir y tener stock, y el\
+        \ total se calcula en el servidor."
+      operationId: realizarVenta
+      parameters:
+      - name: usuarioId
+        in: query
+        description: Identificador del usuario que registra la venta
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 3
+      requestBody:
+        description: Ids de los productos a vender
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: integer
+                format: int64
+            examples:
+              dos productos:
+                description: dos productos
+                value:
+                - 1
+                - 2
+        required: true
+      responses:
+        "201":
+          description: Venta registrada; el encabezado Location apunta al recurso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelVenta"
+        "400":
+          description: "Usuario o producto inexistente, usuario sin permiso para vender\
+            \ o producto sin stock"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelVenta"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/usuarios/registro:
+    post:
+      tags:
+      - Usuarios
+      summary: Registrar un usuario
+      description: Endpoint publico (no requiere autenticacion). La contrasena se
+        almacena con hash BCrypt.
+      operationId: registrarUsuario
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Usuario"
+        required: true
+      responses:
+        "201":
+          description: Usuario registrado; el encabezado Location apunta al recurso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelUsuario"
+        "400":
+          description: "Datos invalidos, contrasena vacia o email ya registrado"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelUsuario"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+      security: []
+  /api/recompensas/usuario/{usuarioId}:
+    get:
+      tags:
+      - Recompensas
+      summary: Listar las recompensas de un usuario
+      operationId: listarRecompensasPorUsuario
+      parameters:
+      - name: usuarioId
+        in: path
+        description: Identificador del usuario
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 3
+      responses:
+        "200":
+          description: Recompensas del usuario
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectionModelEntityModelRecompensa"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+    post:
+      tags:
+      - Recompensas
+      summary: Agregar una recompensa a un usuario
+      operationId: agregarRecompensa
+      parameters:
+      - name: usuarioId
+        in: path
+        description: Identificador del usuario
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 3
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Recompensa"
+        required: true
+      responses:
+        "400":
+          description: Usuario inexistente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelRecompensa"
+        "201":
+          description: Recompensa registrada; el encabezado Location apunta al recurso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelRecompensa"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/productos:
+    get:
+      tags:
+      - Productos
+      summary: Listar el catalogo completo de productos
+      operationId: listarProductos
+      responses:
+        "200":
+          description: Coleccion de productos con enlaces HATEOAS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectionModelEntityModelProducto"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+    post:
+      tags:
+      - Productos
+      summary: Agregar un producto al catalogo
+      description: Solo ADMIN. El precio no puede ser negativo.
+      operationId: agregarProducto
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Producto"
+        required: true
+      responses:
+        "201":
+          description: Producto creado; el encabezado Location apunta al recurso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelProducto"
+        "400":
+          description: Datos del producto invalidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelProducto"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/notificaciones/usuario/{usuarioId}:
+    get:
+      tags:
+      - Notificaciones
+      summary: Listar las notificaciones de un usuario
+      operationId: listarNotificacionesPorUsuario
+      parameters:
+      - name: usuarioId
+        in: path
+        description: Identificador del usuario
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 3
+      responses:
+        "200":
+          description: Notificaciones del usuario
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectionModelEntityModelNotificacion"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+    post:
+      tags:
+      - Notificaciones
+      summary: Enviar una notificacion a un usuario
+      operationId: enviarNotificacion
+      parameters:
+      - name: usuarioId
+        in: path
+        description: Identificador del usuario destinatario
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 3
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Notificacion"
+        required: true
+      responses:
+        "400":
+          description: Usuario inexistente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelNotificacion"
+        "201":
+          description: Notificacion creada; el encabezado Location apunta al recurso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelNotificacion"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/mascotas/propietario/{propietarioId}:
+    get:
+      tags:
+      - Mascotas
+      summary: Listar las mascotas de un propietario
+      operationId: listarMascotasPorPropietario
+      parameters:
+      - name: propietarioId
+        in: path
+        description: Identificador del propietario
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 3
+      responses:
+        "200":
+          description: Mascotas del propietario
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectionModelEntityModelMascota"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+    post:
+      tags:
+      - Mascotas
+      summary: Registrar una mascota
+      description: El propietario debe existir y tener rol CLIENTE; la mascota requiere
+        nombre y especie.
+      operationId: registrarMascota
+      parameters:
+      - name: propietarioId
+        in: path
+        description: Identificador del propietario (usuario CLIENTE)
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 3
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Mascota"
+        required: true
+      responses:
+        "400":
+          description: "Propietario inexistente, propietario sin rol CLIENTE o datos\
+            \ de la mascota invalidos"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelMascota"
+        "201":
+          description: Mascota registrada; el encabezado Location apunta al recurso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelMascota"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/expedientes:
+    get:
+      tags:
+      - Expedientes medicos
+      summary: Listar todos los expedientes
+      description: Devuelve todos los registros medicos. Solo VETERINARIO y ADMIN.
+      operationId: listarTodosLosRegistros
+      responses:
+        "200":
+          description: Coleccion de registros medicos con enlaces HATEOAS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectionModelEntityModelExpedienteMedico"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+    post:
+      tags:
+      - Expedientes medicos
+      summary: Agregar un registro al expediente de una mascota
+      description: "El autor debe ser un usuario con rol VETERINARIO y el registro\
+        \ debe incluir descripcion, diagnostico y tratamiento. La fecha la asigna\
+        \ el servidor."
+      operationId: agregarRegistro
+      parameters:
+      - name: mascotaId
+        in: query
+        description: Identificador de la mascota
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      - name: veterinarioId
+        in: query
+        description: Identificador del veterinario autor
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpedienteMedico"
+        required: true
+      responses:
+        "400":
+          description: "Mascota o veterinario inexistente, autor sin rol VETERINARIO\
+            \ o registro incompleto"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelExpedienteMedico"
+        "201":
+          description: Registro creado; el encabezado Location apunta al recurso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelExpedienteMedico"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/citas:
+    get:
+      tags:
+      - Citas
+      summary: Listar todas las citas
+      description: "Devuelve todas las citas registradas. Cada elemento incluye enlaces\
+        \ HATEOAS (self, mascota, veterinario, expediente y, si esta Agendada, completar/cancelar)."
+      operationId: listarTodasLasCitas
+      responses:
+        "200":
+          description: Coleccion de citas (puede estar vacia)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectionModelEntityModelCita"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+    post:
+      tags:
+      - Citas
+      summary: Agendar una cita
+      description: Crea una cita en estado Agendada. El usuario indicado debe tener
+        rol VETERINARIO y no puede tener otra cita no cancelada en el mismo horario.
+      operationId: agendarCita
+      parameters:
+      - name: mascotaId
+        in: query
+        description: Identificador de la mascota
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      - name: veterinarioId
+        in: query
+        description: Identificador del veterinario (usuario con rol VETERINARIO)
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 2
+      - name: fechaHora
+        in: query
+        description: Fecha y hora en formato ISO 8601
+        required: true
+        schema:
+          type: string
+        example: 2026-12-20T10:30:00
+      - name: motivo
+        in: query
+        description: Motivo de la consulta
+        required: true
+        schema:
+          type: string
+        example: Control anual y vacunas
+      responses:
+        "400":
+          description: "Mascota o veterinario inexistente, usuario sin rol VETERINARIO,\
+            \ mascota sin propietario, horario ocupado o fecha con formato invalido"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelCita"
+        "201":
+          description: Cita creada; el encabezado Location apunta al recurso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelCita"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/ventas/{id}:
+    get:
+      tags:
+      - Ventas
+      summary: Obtener una venta por id
+      operationId: obtenerVentaPorId
+      parameters:
+      - name: id
+        in: path
+        description: Identificador de la venta
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "200":
+          description: "Venta encontrada, con enlaces al usuario y a cada producto"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelVenta"
+        "404":
+          description: No existe una venta con ese id
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/ventas/usuario/{usuarioId}:
+    get:
+      tags:
+      - Ventas
+      summary: Listar las ventas de un usuario
+      operationId: listarVentasPorUsuario
+      parameters:
+      - name: usuarioId
+        in: path
+        description: Identificador del usuario
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 3
+      responses:
+        "200":
+          description: Ventas del usuario
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectionModelEntityModelVenta"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/usuarios:
+    get:
+      tags:
+      - Usuarios
+      summary: Listar todos los usuarios
+      description: Solo ADMIN.
+      operationId: listarUsuarios
+      responses:
+        "200":
+          description: Coleccion de usuarios con enlaces HATEOAS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectionModelEntityModelUsuario"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/recompensas/{id}:
+    get:
+      tags:
+      - Recompensas
+      summary: Obtener una recompensa por id
+      operationId: obtenerRecompensaPorId
+      parameters:
+      - name: id
+        in: path
+        description: Identificador de la recompensa
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "200":
+          description: "Recompensa encontrada, con enlaces al usuario"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelRecompensa"
+        "404":
+          description: No existe una recompensa con ese id
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+    delete:
+      tags:
+      - Recompensas
+      summary: Eliminar una recompensa
+      operationId: eliminarRecompensa
+      parameters:
+      - name: id
+        in: path
+        description: Identificador de la recompensa
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "204":
+          description: Recompensa eliminada
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/productos/stock-bajo:
+    get:
+      tags:
+      - Productos
+      summary: Listar productos con stock bajo
+      description: Productos cuyo stock es menor al umbral indicado.
+      operationId: listarProductosConStockBajo
+      parameters:
+      - name: cantidad
+        in: query
+        description: Umbral de stock
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 10
+      responses:
+        "200":
+          description: Productos bajo el umbral
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectionModelEntityModelProducto"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/productos/categoria:
+    get:
+      tags:
+      - Productos
+      summary: Listar productos de una categoria
+      operationId: listarProductosPorCategoria
+      parameters:
+      - name: categoria
+        in: query
+        description: Categoria del producto
+        required: true
+        schema:
+          type: string
+        example: Alimentos
+      responses:
+        "200":
+          description: Productos de la categoria
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectionModelEntityModelProducto"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/notificaciones/{id}:
+    get:
+      tags:
+      - Notificaciones
+      summary: Obtener una notificacion por id
+      operationId: obtenerNotificacionPorId
+      parameters:
+      - name: id
+        in: path
+        description: Identificador de la notificacion
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "200":
+          description: Notificacion encontrada; si no esta leida incluye el enlace
+            marcar-leida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelNotificacion"
+        "404":
+          description: No existe una notificacion con ese id
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+    delete:
+      tags:
+      - Notificaciones
+      summary: Eliminar una notificacion
+      operationId: eliminarNotificacion
+      parameters:
+      - name: id
+        in: path
+        description: Identificador de la notificacion
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "204":
+          description: Notificacion eliminada
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/notificaciones/usuario/{usuarioId}/no-leidas:
+    get:
+      tags:
+      - Notificaciones
+      summary: Listar las notificaciones no leidas de un usuario
+      operationId: listarNotificacionesNoLeidas
+      parameters:
+      - name: usuarioId
+        in: path
+        description: Identificador del usuario
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 3
+      responses:
+        "200":
+          description: Notificaciones pendientes de lectura
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectionModelEntityModelNotificacion"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/expedientes/{id}:
+    get:
+      tags:
+      - Expedientes medicos
+      summary: Obtener un registro medico por id
+      operationId: obtenerRegistroPorId
+      parameters:
+      - name: id
+        in: path
+        description: Identificador del registro
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "404":
+          description: No existe un registro con ese id
+        "200":
+          description: "Registro encontrado, con enlaces a la mascota y al veterinario"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelExpedienteMedico"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+    delete:
+      tags:
+      - Expedientes medicos
+      summary: Eliminar un registro medico
+      operationId: eliminarRegistro
+      parameters:
+      - name: id
+        in: path
+        description: Identificador del registro
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "204":
+          description: Registro eliminado
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/expedientes/mascota/{mascotaId}:
+    get:
+      tags:
+      - Expedientes medicos
+      summary: Listar el expediente completo de una mascota
+      operationId: listarRegistrosPorMascota
+      parameters:
+      - name: mascotaId
+        in: path
+        description: Identificador de la mascota
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "200":
+          description: Registros medicos de la mascota
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectionModelEntityModelExpedienteMedico"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/citas/{id}:
+    get:
+      tags:
+      - Citas
+      summary: Obtener una cita por id
+      operationId: obtenerCitaPorId
+      parameters:
+      - name: id
+        in: path
+        description: Identificador de la cita
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "404":
+          description: No existe una cita con ese id
+        "200":
+          description: "Cita encontrada, con sus enlaces HATEOAS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityModelCita"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+    delete:
+      tags:
+      - Citas
+      summary: Cancelar (eliminar) una cita
+      operationId: cancelarCita
+      parameters:
+      - name: id
+        in: path
+        description: Identificador de la cita
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "204":
+          description: Cita eliminada
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/citas/veterinario/{veterinarioId}:
+    get:
+      tags:
+      - Citas
+      summary: Listar la agenda de un veterinario
+      operationId: listarCitasPorVeterinario
+      parameters:
+      - name: veterinarioId
+        in: path
+        description: Identificador del veterinario
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 2
+      responses:
+        "200":
+          description: Citas asignadas al veterinario
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectionModelEntityModelCita"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/citas/mascota/{mascotaId}:
+    get:
+      tags:
+      - Citas
+      summary: Listar las citas de una mascota
+      operationId: listarCitasPorMascota
+      parameters:
+      - name: mascotaId
+        in: path
+        description: Identificador de la mascota
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "200":
+          description: Citas de la mascota
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectionModelEntityModelCita"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+  /api/citas/entre-fechas:
+    get:
+      tags:
+      - Citas
+      summary: Listar citas entre dos fechas
+      operationId: listarCitasEntreFechas
+      parameters:
+      - name: inicio
+        in: query
+        description: Inicio del rango (ISO 8601)
+        required: true
+        schema:
+          type: string
+        example: 2026-12-01T00:00:00
+      - name: fin
+        in: query
+        description: Fin del rango (ISO 8601)
+        required: true
+        schema:
+          type: string
+        example: 2026-12-31T23:59:59
+      responses:
+        "200":
+          description: Citas dentro del rango
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectionModelEntityModelCita"
+        "400":
+          description: Fecha con formato invalido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectionModelEntityModelCita"
+        "401":
+          description: "No autenticado: faltan credenciales o son invalidas"
+        "403":
+          description: Autenticado pero sin el rol requerido para este recurso
+components:
+  schemas:
+    Usuario:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Identificador generado
+          format: int64
+          readOnly: true
+          example: 1
+        email:
+          type: string
+          description: Correo electronico; se usa como nombre de usuario
+          example: cliente@petsalud.cl
+        password:
+          type: string
+          description: Contrasena (solo escritura; se almacena con hash BCrypt)
+          writeOnly: true
+          example: Cliente123!
+        nombre:
+          type: string
+          description: Nombre
+          example: Camila
+        apellido:
+          type: string
+          description: Apellido
+          example: Rojas
+        telefono:
+          type: string
+          description: Telefono de contacto
+          example: "+56911112222"
+        direccion:
+          type: string
+          description: Direccion
+          example: "Av. Los Aromos 123, Lago Verde"
+        rol:
+          type: string
+          description: Rol del usuario
+          example: CLIENTE
+          enum:
+          - CLIENTE
+          - VETERINARIO
+          - ADMIN
+      description: "Usuario del sistema (CLIENTE, VETERINARIO o ADMIN). La contrasena\
+        \ solo se acepta al registrar y nunca se devuelve"
+    EntityModelUsuario:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Identificador generado
+          format: int64
+          readOnly: true
+          example: 1
+        email:
+          type: string
+          description: Correo electronico; se usa como nombre de usuario
+          example: cliente@petsalud.cl
+        password:
+          type: string
+          description: Contrasena (solo escritura; se almacena con hash BCrypt)
+          writeOnly: true
+          example: Cliente123!
+        nombre:
+          type: string
+          description: Nombre
+          example: Camila
+        apellido:
+          type: string
+          description: Apellido
+          example: Rojas
+        telefono:
+          type: string
+          description: Telefono de contacto
+          example: "+56911112222"
+        direccion:
+          type: string
+          description: Direccion
+          example: "Av. Los Aromos 123, Lago Verde"
+        rol:
+          type: string
+          description: Rol del usuario
+          example: CLIENTE
+          enum:
+          - CLIENTE
+          - VETERINARIO
+          - ADMIN
+        _links:
+          $ref: "#/components/schemas/Links"
+    Links:
+      type: object
+      additionalProperties:
+        $ref: "#/components/schemas/Link"
+    Producto:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Identificador generado
+          format: int64
+          readOnly: true
+          example: 1
+        nombre:
+          type: string
+          description: Nombre del producto
+          example: Alimento premium perro 15 kg
+        descripcion:
+          type: string
+          description: Descripcion
+          example: Alimento seco para perros adultos
+        precio:
+          type: number
+          description: Precio en pesos chilenos (no negativo)
+          example: 45990
+        stock:
+          type: integer
+          description: Unidades disponibles
+          format: int32
+          example: 25
+        categoria:
+          type: string
+          description: Categoria del producto
+          example: Alimentos
+      description: Producto de cuidado y bienestar animal disponible para la venta
+    EntityModelProducto:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Identificador generado
+          format: int64
+          readOnly: true
+          example: 1
+        nombre:
+          type: string
+          description: Nombre del producto
+          example: Alimento premium perro 15 kg
+        descripcion:
+          type: string
+          description: Descripcion
+          example: Alimento seco para perros adultos
+        precio:
+          type: number
+          description: Precio en pesos chilenos (no negativo)
+          example: 45990
+        stock:
+          type: integer
+          description: Unidades disponibles
+          format: int32
+          example: 25
+        categoria:
+          type: string
+          description: Categoria del producto
+          example: Alimentos
+        _links:
+          $ref: "#/components/schemas/Links"
+    Mascota:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Identificador generado
+          format: int64
+          readOnly: true
+          example: 1
+        nombre:
+          type: string
+          description: Nombre de la mascota
+          example: Ciro
+        especie:
+          type: string
+          description: Especie
+          example: Perro
+        raza:
+          type: string
+          description: Raza
+          example: Yorkshire
+        fechaNacimiento:
+          type: string
+          description: Fecha de nacimiento (ISO 8601)
+          format: date
+          example: 2020-05-10
+        sexo:
+          type: string
+          description: Sexo
+          example: Macho
+        propietario:
+          $ref: "#/components/schemas/Usuario"
+      description: Mascota registrada en la clinica; pertenece a un propietario con
+        rol CLIENTE
+    EntityModelMascota:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Identificador generado
+          format: int64
+          readOnly: true
+          example: 1
+        nombre:
+          type: string
+          description: Nombre de la mascota
+          example: Ciro
+        especie:
+          type: string
+          description: Especie
+          example: Perro
+        raza:
+          type: string
+          description: Raza
+          example: Yorkshire
+        fechaNacimiento:
+          type: string
+          description: Fecha de nacimiento (ISO 8601)
+          format: date
+          example: 2020-05-10
+        sexo:
+          type: string
+          description: Sexo
+          example: Macho
+        propietario:
+          $ref: "#/components/schemas/Usuario"
+        _links:
+          $ref: "#/components/schemas/Links"
+    EntityModelCita:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Identificador generado
+          format: int64
+          readOnly: true
+          example: 1
+        fechaHora:
+          type: string
+          description: Fecha y hora de la cita (ISO 8601)
+          format: date-time
+        estado:
+          type: string
+          description: Estado de la cita
+          example: Agendada
+          enum:
+          - Agendada
+          - Cancelada
+          - Completada
+        motivo:
+          type: string
+          description: Motivo de la consulta
+          example: Control anual y vacunas
+        mascota:
+          $ref: "#/components/schemas/Mascota"
+        veterinario:
+          $ref: "#/components/schemas/Usuario"
+        _links:
+          $ref: "#/components/schemas/Links"
+    EntityModelVenta:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Identificador generado
+          format: int64
+          readOnly: true
+          example: 1
+        fecha:
+          type: string
+          description: Fecha de la venta (la asigna el servidor)
+          format: date-time
+          readOnly: true
+        total:
+          type: number
+          description: "Total: suma de los precios de los productos"
+          readOnly: true
+          example: 45990
+        usuario:
+          $ref: "#/components/schemas/Usuario"
+        productos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Producto"
+        _links:
+          $ref: "#/components/schemas/Links"
+    Recompensa:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Identificador generado
+          format: int64
+          readOnly: true
+          example: 1
+        puntos:
+          type: integer
+          description: Puntos otorgados
+          format: int32
+          example: 100
+        descripcion:
+          type: string
+          description: Motivo de la recompensa
+          example: Compra de alimento premium
+        fecha:
+          type: string
+          description: Fecha de la recompensa (ISO 8601)
+          format: date-time
+        usuario:
+          $ref: "#/components/schemas/Usuario"
+      description: Puntos de lealtad acumulados por un usuario
+    EntityModelRecompensa:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Identificador generado
+          format: int64
+          readOnly: true
+          example: 1
+        puntos:
+          type: integer
+          description: Puntos otorgados
+          format: int32
+          example: 100
+        descripcion:
+          type: string
+          description: Motivo de la recompensa
+          example: Compra de alimento premium
+        fecha:
+          type: string
+          description: Fecha de la recompensa (ISO 8601)
+          format: date-time
+        usuario:
+          $ref: "#/components/schemas/Usuario"
+        _links:
+          $ref: "#/components/schemas/Links"
+    Notificacion:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Identificador generado
+          format: int64
+          readOnly: true
+          example: 1
+        mensaje:
+          type: string
+          description: Texto de la notificacion
+          example: Recuerda tu cita de control el 15 de diciembre
+        tipo:
+          type: string
+          description: Tipo de notificacion
+          example: Recordatorio
+          enum:
+          - Promoción
+          - Recordatorio
+          - Evento
+        fecha:
+          type: string
+          description: Fecha de la notificacion (ISO 8601)
+          format: date-time
+        leida:
+          type: boolean
+          description: Indica si ya fue leida
+          example: false
+        usuario:
+          $ref: "#/components/schemas/Usuario"
+      description: Notificacion personalizada para un usuario
+    EntityModelNotificacion:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Identificador generado
+          format: int64
+          readOnly: true
+          example: 1
+        mensaje:
+          type: string
+          description: Texto de la notificacion
+          example: Recuerda tu cita de control el 15 de diciembre
+        tipo:
+          type: string
+          description: Tipo de notificacion
+          example: Recordatorio
+          enum:
+          - Promoción
+          - Recordatorio
+          - Evento
+        fecha:
+          type: string
+          description: Fecha de la notificacion (ISO 8601)
+          format: date-time
+        leida:
+          type: boolean
+          description: Indica si ya fue leida
+          example: false
+        usuario:
+          $ref: "#/components/schemas/Usuario"
+        _links:
+          $ref: "#/components/schemas/Links"
+    ExpedienteMedico:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Identificador generado
+          format: int64
+          readOnly: true
+          example: 1
+        fecha:
+          type: string
+          description: Fecha del registro (la asigna el servidor)
+          format: date-time
+          readOnly: true
+        descripcion:
+          type: string
+          description: Descripcion de la atencion
+          example: Control de rutina
+        diagnostico:
+          type: string
+          description: Diagnostico del veterinario
+          example: Paciente sano
+        tratamiento:
+          type: string
+          description: Tratamiento indicado
+          example: Vacuna anual
+        mascota:
+          $ref: "#/components/schemas/Mascota"
+        veterinario:
+          $ref: "#/components/schemas/Usuario"
+      description: "Registro del expediente medico de una mascota, emitido por un\
+        \ veterinario"
+    EntityModelExpedienteMedico:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Identificador generado
+          format: int64
+          readOnly: true
+          example: 1
+        fecha:
+          type: string
+          description: Fecha del registro (la asigna el servidor)
+          format: date-time
+          readOnly: true
+        descripcion:
+          type: string
+          description: Descripcion de la atencion
+          example: Control de rutina
+        diagnostico:
+          type: string
+          description: Diagnostico del veterinario
+          example: Paciente sano
+        tratamiento:
+          type: string
+          description: Tratamiento indicado
+          example: Vacuna anual
+        mascota:
+          $ref: "#/components/schemas/Mascota"
+        veterinario:
+          $ref: "#/components/schemas/Usuario"
+        _links:
+          $ref: "#/components/schemas/Links"
+    CollectionModelEntityModelVenta:
+      type: object
+      properties:
+        _embedded:
+          type: object
+          properties:
+            ventaList:
+              type: array
+              items:
+                $ref: "#/components/schemas/EntityModelVenta"
+        _links:
+          $ref: "#/components/schemas/Links"
+    CollectionModelEntityModelUsuario:
+      type: object
+      properties:
+        _embedded:
+          type: object
+          properties:
+            usuarioList:
+              type: array
+              items:
+                $ref: "#/components/schemas/EntityModelUsuario"
+        _links:
+          $ref: "#/components/schemas/Links"
+    CollectionModelEntityModelRecompensa:
+      type: object
+      properties:
+        _embedded:
+          type: object
+          properties:
+            recompensaList:
+              type: array
+              items:
+                $ref: "#/components/schemas/EntityModelRecompensa"
+        _links:
+          $ref: "#/components/schemas/Links"
+    CollectionModelEntityModelProducto:
+      type: object
+      properties:
+        _embedded:
+          type: object
+          properties:
+            productoList:
+              type: array
+              items:
+                $ref: "#/components/schemas/EntityModelProducto"
+        _links:
+          $ref: "#/components/schemas/Links"
+    CollectionModelEntityModelNotificacion:
+      type: object
+      properties:
+        _embedded:
+          type: object
+          properties:
+            notificacionList:
+              type: array
+              items:
+                $ref: "#/components/schemas/EntityModelNotificacion"
+        _links:
+          $ref: "#/components/schemas/Links"
+    CollectionModelEntityModelMascota:
+      type: object
+      properties:
+        _embedded:
+          type: object
+          properties:
+            mascotaList:
+              type: array
+              items:
+                $ref: "#/components/schemas/EntityModelMascota"
+        _links:
+          $ref: "#/components/schemas/Links"
+    CollectionModelEntityModelExpedienteMedico:
+      type: object
+      properties:
+        _embedded:
+          type: object
+          properties:
+            expedienteMedicoList:
+              type: array
+              items:
+                $ref: "#/components/schemas/EntityModelExpedienteMedico"
+        _links:
+          $ref: "#/components/schemas/Links"
+    CollectionModelEntityModelCita:
+      type: object
+      properties:
+        _embedded:
+          type: object
+          properties:
+            citaList:
+              type: array
+              items:
+                $ref: "#/components/schemas/EntityModelCita"
+        _links:
+          $ref: "#/components/schemas/Links"
+    Link:
+      type: object
+      properties:
+        href:
+          type: string
+        hreflang:
+          type: string
+        title:
+          type: string
+        type:
+          type: string
+        deprecation:
+          type: string
+        profile:
+          type: string
+        name:
+          type: string
+        templated:
+          type: boolean
+  securitySchemes:
+    basicAuth:
+      type: http
+      description: "HTTP Basic: usuario = email, contrasena = la registrada (se guarda\
+        \ con BCrypt)"
+      scheme: basic

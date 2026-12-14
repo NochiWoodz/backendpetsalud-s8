@@ -1,0 +1,7 @@
+Codigos HTTP de seguridad y errores 
+GET /api/citas sin credenciales: 401 
+GET /api/expedientes como CLIENTE: 403 
+GET /api/expedientes como VETERINARIO: 200 
+GET /api/citas/999 (inexistente): 404 
+PUT /api/citas/1/estado?estado=Inventado: 400 
+GET /swagger-ui.html (publico): 302 
